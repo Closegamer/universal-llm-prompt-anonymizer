@@ -1,7 +1,7 @@
 {
   "name": "universal-llm-prompt-anonymizer-desktop",
   "productName": "Universal LLM Prompt Anonymizer",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "type": "module",
   "description": "Desktop tray app for Universal LLM Prompt Anonymizer",
@@ -25,7 +25,7 @@
     "compression": "normal",
     "npmRebuild": false,
     "directories": {
-      "output": "../release",
+      "output": "../release/v${version}",
       "buildResources": "build"
     },
     "files": [

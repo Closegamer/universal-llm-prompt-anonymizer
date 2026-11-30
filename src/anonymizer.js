@@ -44,6 +44,7 @@ export class Vault {
     this.byValue = new Map();
     this.byToken = new Map();
     this.counters = new Map();
+    this.entries = [];
   }
 
   token(type, value) {
@@ -56,6 +57,8 @@ export class Vault {
     const token = `[[${type}_${this.salt}_${n}]]`;
     this.byValue.set(key, token);
     this.byToken.set(`${type}_${this.salt}_${n}`, value);
+    this.entries.push({ type, value, token, at: Date.now() });
+    if (this.entries.length > 500) this.entries.shift();
     return token;
   }
 
@@ -140,6 +143,7 @@ export class Anonymizer {
 
   async anonymizeBody(body) {
     const before = this.vault.size;
+    const entryStart = this.vault.entries.length;
     const slots = collectStrings(body);
     const memo = new Map();
     let changed = false;
@@ -157,6 +161,6 @@ export class Anonymizer {
       }
     }
 
-    return { changed, added: this.vault.size - before };
+    return { changed, added: this.vault.size - before, findings: this.vault.entries.slice(entryStart) };
   }
 }

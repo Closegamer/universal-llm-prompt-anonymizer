@@ -17,6 +17,7 @@ const RENDERER = path.join(DIR, "renderer", "index.html");
 const ASSET_ROOT = app.isPackaged ? path.join(process.resourcesPath, "assets") : path.join(DIR, "assets");
 const ICON = path.join(ASSET_ROOT, "icon.png");
 const TRAY_ICON = path.join(ASSET_ROOT, "tray.png");
+const FINDINGS_MARKER = "@@prompt-anonymizer-findings@@";
 
 const DETECTOR_KEYS = [
   "names",
@@ -55,6 +56,8 @@ let stopping = false;
 let quitting = false;
 let win = null;
 let tray = null;
+let findings = [];
+let proxyOutput = "";
 let startHidden = process.argv.includes("--hidden");
 
 app.setName(PRODUCT);
@@ -95,6 +98,7 @@ function writeProxyConfig() {
     ner: { enabled: settings.detectors.names !== false },
     allowUnscanned: settings.allowUnscanned,
     log: settings.log,
+    reportFindings: true,
   };
   fs.mkdirSync(path.dirname(proxyConfigPath), { recursive: true });
   fs.writeFileSync(proxyConfigPath, `${JSON.stringify(config, null, 2)}\n`);
@@ -112,6 +116,30 @@ function appendLog(text) {
   } catch {
     // Logging must never break the app.
   }
+}
+
+function consumeProxyOutput(data) {
+  proxyOutput += data.toString();
+  let index;
+  while ((index = proxyOutput.indexOf("\n")) >= 0) {
+    const line = proxyOutput.slice(0, index).replace(/\r$/, "");
+    proxyOutput = proxyOutput.slice(index + 1);
+    if (line.startsWith(FINDINGS_MARKER)) {
+      try {
+        findings.push(...JSON.parse(line.slice(FINDINGS_MARKER.length)));
+        if (findings.length > 300) findings = findings.slice(-300);
+        pushFindings();
+      } catch {
+        // Malformed marker line, ignore.
+      }
+    } else if (line) {
+      appendLog(line);
+    }
+  }
+}
+
+function pushFindings() {
+  if (win && !win.isDestroyed()) win.webContents.send("findings", findings);
 }
 
 function proxyRuntimeDir() {
@@ -204,6 +232,8 @@ async function startProxy() {
   }
 
   writeProxyConfig();
+  findings = [];
+  proxyOutput = "";
   status = "starting";
   lastError = null;
   broadcast();
@@ -231,7 +261,7 @@ async function startProxy() {
     return;
   }
 
-  child.stdout.on("data", (data) => appendLog(data.toString()));
+  child.stdout.on("data", consumeProxyOutput);
   child.stderr.on("data", (data) => appendLog(data.toString()));
   child.on("error", (error) => {
     appendLog(`spawn error: ${error.message}`);
@@ -323,6 +353,7 @@ function state() {
     proxyUrl: `http://127.0.0.1:${settings.port}`,
     version: app.getVersion(),
     logPath,
+    findings,
   };
 }
 
@@ -494,6 +525,11 @@ function registerIpc() {
   });
 
   ipcMain.handle("open-log", () => shell.openPath(logPath));
+
+  ipcMain.handle("clear-findings", () => {
+    findings = [];
+    return state();
+  });
 }
 
 async function init() {

@@ -7,9 +7,15 @@ contextBridge.exposeInMainWorld("api", {
   start: () => ipcRenderer.invoke("start-proxy"),
   stop: () => ipcRenderer.invoke("stop-proxy"),
   openLog: () => ipcRenderer.invoke("open-log"),
+  clearFindings: () => ipcRenderer.invoke("clear-findings"),
   onState: (callback) => {
     const listener = (_event, state) => callback(state);
     ipcRenderer.on("state", listener);
     return () => ipcRenderer.removeListener("state", listener);
+  },
+  onFindings: (callback) => {
+    const listener = (_event, findings) => callback(findings);
+    ipcRenderer.on("findings", listener);
+    return () => ipcRenderer.removeListener("findings", listener);
   },
 });

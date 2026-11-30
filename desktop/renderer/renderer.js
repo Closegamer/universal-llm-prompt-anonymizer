@@ -2,6 +2,21 @@ const detectorInputs = [...document.querySelectorAll("[data-detector]")];
 const optionInputs = [...document.querySelectorAll("[data-option]")];
 const $ = (selector) => document.querySelector(selector);
 
+const TYPE_KEYS = {
+  EMAIL: "email",
+  PHONE: "phone",
+  PERSON: "names",
+  NICKNAME: "nickname",
+  DATE: "date",
+  ADDRESS: "address",
+  USERNAME: "username",
+  CARD: "card",
+  IBAN: "iban",
+  SSN: "ssn",
+  ID: "id",
+  IP: "ip",
+};
+
 let state = null;
 let flashTimer = null;
 
@@ -43,6 +58,51 @@ function syncPreload() {
   if (!names.checked) preload.checked = false;
 }
 
+function renderFindings(list = []) {
+  const container = $("#findings");
+  const empty = $("#findings-empty");
+  const count = $("#protect-count");
+  const ordered = [...list].sort((a, b) => (b.at ?? 0) - (a.at ?? 0)).slice(0, 100);
+
+  count.textContent = list.length ? t("protect.count").replace("{count}", list.length) : "";
+  count.hidden = !list.length;
+  empty.hidden = list.length > 0;
+  container.hidden = list.length === 0;
+  $("#clear-findings").disabled = list.length === 0;
+  container.replaceChildren();
+
+  for (const item of ordered) {
+    const row = document.createElement("li");
+    row.className = "finding";
+
+    const badge = document.createElement("span");
+    badge.className = "badge";
+    const key = TYPE_KEYS[item.type];
+    badge.textContent = key ? t(`detector.${key}.title`) : String(item.type);
+
+    const values = document.createElement("div");
+    values.className = "finding-values";
+
+    const original = document.createElement("code");
+    original.className = "original";
+    original.textContent = String(item.value);
+    original.title = t("protect.original");
+
+    const arrow = document.createElement("span");
+    arrow.className = "arrow";
+    arrow.textContent = "→";
+
+    const token = document.createElement("code");
+    token.className = "token";
+    token.textContent = String(item.token);
+    token.title = t("protect.token");
+
+    values.append(original, arrow, token);
+    row.append(badge, values);
+    container.append(row);
+  }
+}
+
 function render(next) {
   state = next;
   applyTranslations();
@@ -72,6 +132,8 @@ function render(next) {
   const error = $("#error");
   error.hidden = !next.error;
   error.textContent = next.error ?? "";
+
+  renderFindings(next.findings);
 
   syncPreload();
 }
@@ -146,6 +208,13 @@ $("#toggle").addEventListener("click", toggleProxy);
 $("#language").addEventListener("change", changeLanguage);
 $("#copy").addEventListener("click", copyEndpoint);
 $("#log").addEventListener("click", () => window.api.openLog());
+$("#clear-findings").addEventListener("click", async () => {
+  try {
+    render(await window.api.clearFindings());
+  } catch (error) {
+    showError(error);
+  }
+});
 $("#all").addEventListener("click", toggleAll);
 
 for (const input of detectorInputs) {
@@ -155,4 +224,5 @@ for (const input of detectorInputs) {
 }
 
 window.api.onState(render);
+window.api.onFindings(renderFindings);
 window.api.getState().then(render).catch(showError);

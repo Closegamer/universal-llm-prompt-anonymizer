@@ -64,6 +64,21 @@
       <section class="card">
         <div class="section-head">
           <div>
+            <h2 data-i18n="protect.title">Protected data</h2>
+            <p class="hint">
+              <span data-i18n="protect.hint">Live list of what the proxy replaced before the request reached the LLM.</span>
+              <strong id="protect-count" class="count"></strong>
+            </p>
+          </div>
+          <button class="ghost small" id="clear-findings" type="button" data-i18n="protect.clear">Clear</button>
+        </div>
+        <p class="hint empty" id="findings-empty" data-i18n="protect.empty">Nothing blocked yet. Send a prompt through the proxy to see what it hides.</p>
+        <ul class="findings" id="findings" hidden></ul>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <div>
             <h2 data-i18n="hide.title">What to hide</h2>
             <p class="hint" data-i18n="hide.hint">Uncheck anything you want the model to see unchanged.</p>
           </div>

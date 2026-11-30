@@ -107,6 +107,10 @@ test("body anonymization walks nested request shapes", async () => {
   assert.equal(body.model, "test-model");
   assert.equal(body.messages[0].content, "My phone is [[PHONE_cafe_1]].");
   assert.equal(body.messages[1].content[0].text, "Call [[PHONE_cafe_1]].");
+  assert.deepEqual(
+    result.findings.map(({ type, value, token }) => ({ type, value, token })),
+    [{ type: "PHONE", value: "+1 415 555 2671", token: "[[PHONE_cafe_1]]" }],
+  );
 });
 
 test("instruction is injected into each provider shape", () => {

@@ -5,6 +5,8 @@ import { providerKind, routeFor } from "./config.js";
 import { injectInstruction } from "./instructions.js";
 import { restoreJson, restoreSseStream, restoreText } from "./restore.js";
 
+const FINDINGS_MARKER = "@@prompt-anonymizer-findings@@";
+
 const HOP_BY_HOP = new Set([
   "host",
   "content-length",
@@ -168,6 +170,10 @@ async function handle(req, res, config, anonymizer) {
       try {
         const result = await anonymizer.anonymizeBody(parsed);
         added = result.added;
+        if (config.reportFindings && result.findings?.length) {
+          // Desktop app parses this line; never write it to the request log.
+          process.stdout.write(`${FINDINGS_MARKER}${JSON.stringify(result.findings)}\n`);
+        }
         if (result.changed) {
           injectInstruction(parsed, providerKind(route.prefix));
           outgoing = Buffer.from(JSON.stringify(parsed));
