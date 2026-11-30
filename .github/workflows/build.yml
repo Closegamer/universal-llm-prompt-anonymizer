@@ -43,10 +43,10 @@ jobs:
         with:
           name: ${{ matrix.name }}
           path: |
-            release/**/*.exe
-            release/**/*.dmg
-            release/**/*.AppImage
-            release/**/*.deb
+            release/v*/*.exe
+            release/v*/*.dmg
+            release/v*/*.AppImage
+            release/v*/*.deb
           if-no-files-found: error
 
   release:
